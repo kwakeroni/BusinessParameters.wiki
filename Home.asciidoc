@@ -1,1 +1,6 @@
-Welcome to the BusinessParameters wiki!
+= BusinessParameters wiki
+
+We have just started to document the BusinessParameters project.
+Stay tuned for more information!
+
+Our first focus is on the Getting Started page.
