@@ -3,4 +3,4 @@
 We have just started to document the BusinessParameters project.
 Stay tuned for more information!
 
-Our first focus is on the [[Getting Started]] page.
+Our first focus is on the link:Getting-Started[Getting Started] page.
