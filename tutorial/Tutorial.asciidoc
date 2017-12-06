@@ -1,0 +1,37 @@
+= Tutorial
+
+== Tutorial steps
+
+
+== A Petshop application
+The `petshop` folder in the source code contains a demo application.
+
+You can start it using the `run` profile in maven:
+
+[source]
+----
+> cd petshop/petshop-application
+> mvn install -Prun
+----
+
+The application will start the petshop application with an embedded Business Parameters service.
+The following services are exposed:
+
+* Petshop web application: http://localhost:8081/petshop
+* Petshop rest service: http://localhost:8081/petshop-ws
+* Business Parameters web application: http://localhost:8080/parameters/web
+* Business Parameters rest service: http://localhost:8080/parameters/client
+* Business Parameters management rest service: http://localhost:8080/parameters/management
+
+The petshop application consists of a simple one-page application
+that allows you to calculate the price of a set of animals.
+By filling in any of the quantities, the total amount will change.
+image::./img/petshop-0.png
+
+When accessing the Business Parameters web application,
+you will notice that it is currently empty.
+This is because there are no parameters defined yet.
+
+== Adding some simple parameters
+
+
