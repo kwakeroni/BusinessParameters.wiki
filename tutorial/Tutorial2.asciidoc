@@ -1,0 +1,11 @@
+= Tutorial - part 2
+:imagesdir: tutorial/img/
+
+== Glossary
+Mapped parameter group::
+    This kind of group maps a _key_ to an entry.
+    The key corresponds to the value of the _key parameter_,
+    which itself is part of the entry.
+    For each value of the key parameter, there is at most one entry.
+
+== Mapped parameters

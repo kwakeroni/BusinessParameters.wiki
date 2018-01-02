@@ -1,6 +1,43 @@
 = Tutorial
+:imagesdir: tutorial/img/
 
-== Tutorial steps
+== Glossary
+To get you acquainted with the terminology,
+here is a short introduction to the concepts you will encounter on this page.
+
+Parameter::
+    Something that has a value.
+    A parameter has a name and a type.
+
+Parameter Group::
+    A logical grouping of parameters.
+    A parameter group defines the logic that ties together its parameters.
+    For example, for a key-value mapping, each _key_ (= value of the "key" parameter)
+    has a _value_ (= value of the "value" parameter)
+    A parameter group has a name and a definition.
+
+Parameter Group Definition::
+    Formal definition of the parameters in the group
+     and of the logic that ties together these parameters.
+
+Simple Parameter Group::
+    On this page, we will only encounter _simple_ parameter groups.
+    This means that each parameter has one (and only one) value.
+    There is no relation between the parameters, except that they belong together semantically.
+
+Entry::
+    An entry is a set of values.
+    It consists of exactly one value for each parameter in the group.
+    A simple parameter group has only one entry.
+
+Management console::
+    The goal of business parameters is that they are managed by business users
+    (or at least, that they can be managed by non-technical people).
+    The management console is the user interface used to perform this task.
+
+Client API::
+    The business parameters are managed by users, but are used by applications.
+    The applications access the business parameters by means of a client API.
 
 
 == A Petshop application
@@ -13,25 +50,183 @@ You can start it using the `run` profile in maven:
 > cd petshop/petshop-application
 > mvn install -Prun
 ----
+In the course of this tutorial, we will often change the petshop-application source code.
+Each time, the running application will need to be stopped, recompiled and restarted as indicated above.
+Only the petshop-application needs to be rebuilt, the rest of the source code does not need to be touched for the tutorial.
 
 The application will start the petshop application with an embedded Business Parameters service.
-The following services are exposed:
+It exposes the following services:
 
 * Petshop web application: http://localhost:8081/petshop
 * Petshop rest service: http://localhost:8081/petshop-ws
-* Business Parameters web application: http://localhost:8080/parameters/web
+* Business Parameters management console: http://localhost:8080/parameters/web
 * Business Parameters rest service: http://localhost:8080/parameters/client
 * Business Parameters management rest service: http://localhost:8080/parameters/management
 
-The petshop application consists of a simple one-page application
+++++
+<img height="150" align="right" role="right" src="tutorial/img/petshop-0.png"/>
+++++
+The http://localhost:8081/petshop[petshop web application] consists of a simple one-page application
 that allows you to calculate the price of a set of animals.
 By filling in any of the quantities, the total amount will change.
-image::./img/petshop-0.png
 
-When accessing the Business Parameters web application,
+When accessing the http://localhost:8080/parameters/web[Business Parameters management console],
 you will notice that it is currently empty.
 This is because there are no parameters defined yet.
 
 == Adding some simple parameters
 
+++++
+<img height="150" align="right" role="right" src="tutorial/img/petshop-simple-detail.png"/>
+++++
 
+If you look at the bottom of the petshop page,
+you'll notice that the footer mentions some contact details of the shop.
+(Any similarity with existing companies is purely coincidental).
+
+These contact details are currently hardcoded in the `HardcodedContactService` class.
+
+[source,java]
+----
+    @Override
+    public ContactInformation getContactInformation() {
+        return new ContactInformation("Demo Petshop", "Cuckoo Street 70, Melbourne, Australia", "+01 555 6789");
+    }
+----
+
+In the following paragraphs, we will replace these values with some business parameters.
+While it is unlikely that the address or phone number will change often,
+this use case is good enough for the sake of the example.
+
+=== Step 1: Defining the parameters
+Create a class to contain the parameter definitions.
+On the one hand, it will define the individual parameters,
+on the other hand it will define the group structure.
+
+[source,java]
+.be.kwakeroni.parameters.petshop.definitions.ContactDetails.java
+----
+
+import be.kwakeroni.parameters.basic.client.model.Simple;
+import be.kwakeroni.parameters.basic.definition.BasicGroup;
+import be.kwakeroni.parameters.client.api.model.Parameter;
+import be.kwakeroni.parameters.core.support.client.ParameterSupport;
+import be.kwakeroni.parameters.definition.api.ParameterGroupDefinition;
+
+public class ContactDetails {
+
+    public static final Parameter<String> COMPANY_NAME = ParameterSupport.ofString("companyName");
+    public static final Parameter<String> ADDRESS = ParameterSupport.ofString("address");
+    public static final Parameter<String> PHONE = ParameterSupport.ofString("phone");
+
+    public static final ParameterGroupDefinition<Simple> DEFINITION =
+            BasicGroup.group()
+                    .withParameter("companyName")
+                    .withParameter("address")
+                    .withParameter("phone")
+                    .build("petshop.contact");
+}
+----
+
+=== Step 2. Expose the definition
+The example is set up to expose all business parameters definitions in the `Catalog` class.
+Add the new definition to the exposed definitions:
+
+[source,java]
+.be.kwakeroni.parameters.petshop.definitions.Catalog.java
+----
+   @Override
+    public Stream<ParameterGroupDefinition<?>> stream() {
+        return Stream.of(ContactDetails.DEFINITION);
+    }
+----
+
+Rebuild and restart the server.
+When you go to the http://localhost:8080/parameters/web[Business Parameters management console],
+you'll notice that the group `petshop.contact` has been added.
+If you click on it, the contact parameters will be shown, with a default empty value.
+Fill in the hardcoded values from the `HardcodedContactService` for now.
+
+=== Step 3: Introducing the client API
+The petshop web application gets its information from the `PetshopRestService`
+which delegates to a `ContactService` implementation.
+
+The current implementation uses some hardcoded values,
+which we will replace with the parameters we just defined.
+We will do this by calling the client API,
+which comes in the form of the `BusinessParameters` interface.
+
+Add a `ParametersContactService` which receives a `BusinessParameters` instance in its constructor.
+We will combine these business parameters with the `ContactDetails` definition created above.
+This gives us a `Simple` group instance, offering a fluent API for retrieving parameters.
+
+[source,java]
+.be.kwakeroni.parameters.petshop.service.parameters.ParametersContactService
+----
+import be.kwakeroni.parameters.basic.client.model.Simple;
+import be.kwakeroni.parameters.client.api.BusinessParameters;
+import be.kwakeroni.parameters.petshop.definitions.Catalog;
+import be.kwakeroni.parameters.petshop.service.ContactService;
+
+public class ParametersContactService implements ContactService {
+
+    private final Simple contactDetails;
+
+    public ParametersContactService(BusinessParameters businessParameters) {
+        this.contactDetails = ContactDetails.DEFINITION.createGroup(businessParameters);
+    }
+}
+----
+
+Next, we will obtain the (single) _entry_ of the _Simple_ group,
+which will give us the current user-configured values.
+
+[source,java]
+.be.kwakeroni.parameters.petshop.service.parameters.ParametersContactService
+----
+    @Override
+    public ContactInformation getContactInformation() {
+        Entry entry = this.contactDetails.getEntry().get();
+
+        String companyName = entry.getValue(ContactDetails.COMPANY_NAME);
+        String address = entry.getValue(ContactDetails.ADDRESS);
+        String phone = entry.getValue(ContactDetails.PHONE);
+
+        return new ContactInformation(companyName, address, phone);
+    }
+----
+
+Then, we only need to wire up this new service to the petshop application.
+This is done in the `createPetshopRestService` method of the `PetshopApplication` class.
+
+[source,java]
+.be.kwakeroni.parameters.petshop.PetshopApplication
+----
+    private static PetshopRestService createPetshopRestService() {
+        return new PetshopRestService(
+                new HardcodedPriceCalculator(),
+                new ParametersContactService(createBusinessParameters()));
+    }
+----
+
+For this example the `createBusinessParameters` method will use the
+Java Service Loader architecture to retrieve an implementation on the classpath.
+
+Rebuild and restart the server.
+If you modify the values in the http://localhost:8080/parameters/web[management console],
+you should see these changes reflected in the
+http://localhost:8081/petshop[petshop application] (after refreshing).
+
+== Summary
+In the first part of this tutorial we encountered the following subjects:
+
+* How to define a Parameter
+** Using the `ParameterSupport` class
+* How to define a Simple Parameter Group
+** Using the definition builders exposed by the `BasicGroup` class
+* How to retrieve the parameter values
+** Using `createGroup` on the group definition
+** Using `getEntry` on the created group
+** Using `getParameter` on the entry
+
+In the link:Tutorial2[second part] we will look at _mapped_ and _ranged_ groups.

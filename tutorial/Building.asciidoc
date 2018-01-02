@@ -1,0 +1,21 @@
+= Building
+
+== Tools
+
+The framework is built on Java 8 using Maven.
+You will need these tools (or a compatible alternative);
+
+* JDK - http://openjdk.java.net/ - reference version 8
+* Maven - https://maven.apache.org/ - reference version 3.3.9
+
+The web applications included in the project will be built using nodejs, npm and angular.
+These tools are fectched and launched during the Maven build
+- they need not be installed manually.
+
+== Build process
+The build process is currently very simple:
+
+[source]
+----
+> mvn clean install
+----
