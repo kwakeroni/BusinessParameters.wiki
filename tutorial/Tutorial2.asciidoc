@@ -9,3 +9,109 @@ Mapped parameter group::
     For each value of the key parameter, there is at most one entry.
 
 == Mapped parameters
+In this section, we will create a group to configure the price for each animal.
+This means that the key parameter of the group is the kind of animal.
+
+Add a class for the parameter definitions:
+
+[source,java]
+.be.kwakeroni.parameters.petshop.definitions.AnimalPrice
+----
+import be.kwakeroni.parameters.basic.client.model.Mapped;
+import be.kwakeroni.parameters.basic.client.model.Simple;
+import be.kwakeroni.parameters.basic.definition.BasicGroup;
+import be.kwakeroni.parameters.client.api.model.Parameter;
+import be.kwakeroni.parameters.core.support.client.ParameterSupport;
+import be.kwakeroni.parameters.definition.api.ParameterGroupDefinition;
+import be.kwakeroni.parameters.types.support.ParameterTypes;
+
+public class AnimalPrice {
+
+    public static final Parameter<String> ANIMAL = ParameterSupport.ofString("animal");
+    public static final Parameter<Integer> PRICE = ParameterSupport.ofInt("price");
+
+    public static final ParameterGroupDefinition<Mapped<String, Simple>> DEFINITION =
+            BasicGroup.mappedGroup()
+                    .withKeyParameter("animal", ParameterTypes.STRING)
+                    .mappingTo(BasicGroup.group()
+                            .withParameter("price")
+                    ).build("petshop.price");
+}
+----
+
+And add the definition to the catalog:
+[source,java]
+.be.kwakeroni.parameters.petshop.definitions.Catalog.java
+----
+   @Override
+    public Stream<ParameterGroupDefinition<?>> stream() {
+        return Stream.of(
+                ContactDetails.DEFINITION,
+                AnimalPrice.DEFINITION
+        );
+    }
+----
+
+The animals are currently specified in the AnimalCatalog class.
+Since we will move the prices to Business Parameters, we can remove the hardcoded prices:
+[source,java]
+.be.kwakeroni.parameters.petshop.service.AnimalCatalog.java
+----
+    private static Map<String, Integer> PRICES = new HashMap<>();
+
+    {
+        PRICES.put("Cat", 80);
+        PRICES.put("Dog", 70);
+        PRICES.put("Goldfish", 10);
+        PRICES.put("Gerbil", 35);
+        PRICES.put("Phoenix", 250);
+    }
+----
+
+Instead, we will add a constructor that takes a Business Parameters instance,
+and uses it to create a mapped group.
+The Mapped group instance has the type `Mapped<String, Simple>`,
+this indicates that the map key has the type `String`,
+and that the key resolves to simple parameters.
+[source,java]
+----
+    private final Mapped<String, Simple> prices;
+
+    public AnimalCatalog(BusinessParameters businessParameters) {
+        this.prices = AnimalPrice.DEFINITION.createGroup(businessParameters);
+    }
+----
+
+Now we need to replace the call to the hard-coded Map with a call to the business parameters.
+Note the use of the fluent API:
+
+[source,java]
+----
+    public Animal getAnimal(String species) {
+        Integer price = prices.forKey(species)
+                              .getValue(AnimalPrice.PRICE)
+                              .orElseThrow(() -> new IllegalArgumentException("No such animal: " + species));
+
+        return new Animal(species, price);
+    }
+----
+
+After wiring up the `BusinessParameters` instance into the `AnimalCatalog` instance,
+we can restart the server again.
+
+[source,java]
+.be.kwakeroni.parameters.petshop.PetshopApplication
+----
+    private static PetshopRestService createPetshopRestService() {
+        BusinessParameters parameters = createBusinessParameters();
+        return new PetshopRestService(
+                new AnimalCatalog(parameters),
+                new PriceCalculator(),
+                new ContactService(parameters));
+    }
+----
+
+Then we just need to go to the http://localhost:8080/parameters/web[management console]
+to add entries.
+For now, we'll simply use the animals defined in the `Animals` collection of the AnimalCatalog.
+

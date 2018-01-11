@@ -204,8 +204,9 @@ This is done in the `createPetshopRestService` method of the `PetshopApplication
 ----
     private static PetshopRestService createPetshopRestService() {
         return new PetshopRestService(
-                new HardcodedPriceCalculator(),
-                new ParametersContactService(createBusinessParameters()));
+                new AnimalCatalog(),
+                new PriceCalculator(),
+                new ContactService(createBusinessParameters()));
     }
 ----
 
