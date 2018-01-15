@@ -87,12 +87,10 @@ Note the use of the fluent API:
 
 [source,java]
 ----
-    public Animal getAnimal(String species) {
-        Integer price = prices.forKey(species)
-                              .getValue(AnimalPrice.PRICE)
-                              .orElseThrow(() -> new IllegalArgumentException("No such animal: " + species));
-
-        return new Animal(species, price);
+    private Optional<Animal> getOptionalAnimal(String species) {
+        return prices.forKey(species)
+                     .getValue(AnimalPrice.PRICE)
+                     .map(price -> new Animal(species, price));
     }
 ----
 
