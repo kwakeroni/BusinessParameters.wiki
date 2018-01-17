@@ -39,6 +39,22 @@ Client API::
     The business parameters are managed by users, but are used by applications.
     The applications access the business parameters by means of a client API.
 
+== Building Business Parameters
+Before we can start demonstrating the framework,
+we first need to get and build the source code. (Sorry, there are no binaries yet)
+
+To build the application you should only need Java 8 and Maven.
+More information is on the link:Building[Building] page.
+
+A tag `tutorial-0` is defined to put the application in a good state to start the tutorial.
+
+[source]
+----
+> git clone https://github.com/kwakeroni/BusinessParameters.git
+> cd BusinessParameters
+> git checkout tutorial-0
+> mvn clean install
+----
 
 == A Petshop application
 The `petshop` folder in the source code contains a demo application.

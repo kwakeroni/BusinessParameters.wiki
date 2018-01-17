@@ -10,7 +10,11 @@ otherwise, a more detailed explanation is available in separate pages.
 There are no binaries available for download yet,
 so you will have to get the code and build it locally.
 
-Clone the git repository: https://github.com/kwakeroni/BusinessParameters
+Clone the git repository:
+[source]
+----
+> git clone https://github.com/kwakeroni/BusinessParameters.git
+----
 
 == Building
 Building is done using maven. Look on the link:Building[Building] page if you need more details.
